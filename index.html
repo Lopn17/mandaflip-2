@@ -161,6 +161,7 @@ td .sub{color:var(--muted);font-size:.85rem}
 .folder-check input{width:18px;height:18px;accent-color:var(--accent)}
 .folder-check small{display:block;color:var(--muted);font-size:.75rem}
 .scan-panel{margin-top:14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:rgba(14,19,48,.38)}
+.scan-results{max-height:min(60vh,620px);overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:2px 8px 8px 2px;margin-top:12px}
 .scan-group{margin-top:14px}
 .scan-group:first-child{margin-top:0}
 .scan-group h3{margin:0 0 8px;font-size:.9rem;color:var(--accent2)}
@@ -279,7 +280,7 @@ td .sub{color:var(--muted);font-size:.85rem}
 .modal-h{display:flex;justify-content:space-between;align-items:center}
 .modal-h h3{margin:0;font-size:1.05rem}
 .close-x{background:none;border:none;color:var(--muted);font-size:1.6rem;cursor:pointer;line-height:1}
-.modal-f{display:flex;justify-content:flex-end;gap:8px}
+.modal-f{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 #nc{position:fixed;top:12px;left:12px;z-index:1100;display:flex;flex-direction:column;gap:8px;max-width:300px}
 .notif{padding:10px 14px;border-radius:10px;color:#fff;font-size:.9rem;box-shadow:0 4px 14px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center;animation:fadeIn .25s ease}
 .notif.info{background:#3b6fd4}.notif.success{background:#2f9e6e}.notif.error{background:#d45050}.notif.warning{background:#c98f2a}
@@ -1085,17 +1086,18 @@ td .sub{color:var(--muted);font-size:.85rem}
         <button class="btn sm active" data-mtab="words" data-i18n="m_words">Kata</button>
         <button class="btn sm" data-mtab="sents" data-i18n="m_sents">Kalimat</button>
         <button class="btn sm" id="mgScanBtn" data-i18n="scan_words">Scan Kata</button>
+        <button class="btn sm hidden" id="mgScanSentBtn" data-i18n="scan_sents">Scan Kalimat</button>
       </div>
 
       <div id="mgScanPanel" class="scan-panel hidden">
         <div class="row spread">
           <div>
-            <b data-i18n="scan_title">Deteksi Kata Sama &amp; Mirip</b>
-            <div class="mut" data-i18n="scan_desc">Memindai semua kata di seluruh folder.</div>
+            <b id="mgScanTitle" data-i18n="scan_title">Deteksi Kata Sama &amp; Mirip</b>
+            <div class="mut" id="mgScanDesc" data-i18n="scan_desc">Memindai semua kata di seluruh folder.</div>
           </div>
           <button class="btn sm ghost" id="mgScanClose" data-i18n="scan_close">Tutup</button>
         </div>
-        <div id="mgScanResults" style="margin-top:12px"></div>
+        <div id="mgScanResults" class="scan-results"></div>
       </div>
 
       <div id="mgWords" style="margin-top:14px">
@@ -1298,7 +1300,7 @@ td .sub{color:var(--muted);font-size:.85rem}
     <div class="modal-h"><h3 id="mTitle"></h3><button class="close-x" id="mX">×</button></div>
     <div id="mMsg"></div>
     <input type="text" id="mInput" class="hidden" autocomplete="off">
-    <div class="modal-f"><button class="btn ghost hidden" id="mCancel"></button><button class="btn primary" id="mOk"></button></div>
+    <div class="modal-f"><button class="btn ghost hidden" id="mCancel"></button><button class="btn hidden" id="mAlt"></button><button class="btn primary" id="mOk"></button></div>
   </div>
 </div>
 
@@ -1423,10 +1425,14 @@ folder_settings:'Pengaturan Folder',folder_settings_desc:'Centang semua folder t
 folder_required:'Pilih minimal satu folder sebelum menyimpan.',folder_saved:'Lokasi folder berhasil diperbarui',
 folder_uncategorized:'Tanpa Kategori',folder_uncategorized_desc:'Dibuat otomatis untuk item tanpa folder.',
 scan_words:'Scan Kata',scan_title:'Deteksi Kata Sama & Mirip',scan_desc:'Memindai semua kata di seluruh folder.',scan_close:'Tutup',
+scan_sents:'Scan Kalimat',scan_sent_title:'Deteksi Kalimat Terlalu Pendek',scan_sent_desc:'Mencari kalimat yang sangat pendek dan mungkin seharusnya disimpan sebagai kata.',
+scan_sent_group:'Kemungkinan kata',scan_sent_none:'Tidak ada kalimat yang terlalu pendek.',scan_sent_convert_confirm:'Jadikan “{h}” sebagai kata? Kalimat ini akan dipindahkan dari semua folder tempatnya tersimpan.',scan_sent_converted:'Kalimat berhasil dijadikan kata',
 scan_exact:'Hanzi sama persis',scan_similar:'Hanzi mirip',scan_pinyin:'Pinyin sama',scan_none:'Tidak ada kelompok yang terdeteksi.',
 scan_view:'Lihat',scan_delete_all:'Hapus kata ini dari semua folder?',
 dup_title:'Kata serupa sudah ada',dup_exact:'Duplikat persis',dup_same_hanzi:'Hanzi sama, detail berbeda',dup_similar:'Hanzi mirip',
 create_anyway:'Tetap Buat',dup_cancel:'Batal',view_word:'Detail Kata',
+short_sent_title:'Kalimat ini terlalu pendek',short_sent_msg:'“{h}” terlihat lebih cocok disimpan sebagai kata. Mau jadikan kata saja?',
+short_sent_word:'Jadikan Kata',short_sent_keep:'Tetap Kalimat',short_sent_saved_word:'Tersimpan sebagai kata',
 m_export_acc:'👤 Export Akun',m_export_lib:'📚 Export Pustaka',
 m_backup_desc:'Data akun dan data kosakata dipisah — kamu bisa backup atau pindahkan salah satunya tanpa menimpa yang lain.',
 m_backup_note:'Import mendeteksi jenis file otomatis: pustaka (folder + progres), akun, backup penuh, atau export kartu versi lama.',
@@ -1626,10 +1632,14 @@ folder_settings:'Folder Settings',folder_settings_desc:'Check every folder where
 folder_required:'Select at least one folder before saving.',folder_saved:'Folder locations updated',
 folder_uncategorized:'Uncategorized',folder_uncategorized_desc:'Automatically created for items without a folder.',
 scan_words:'Scan Words',scan_title:'Detect Duplicate & Similar Words',scan_desc:'Scans every word across all folders.',scan_close:'Close',
+scan_sents:'Scan Sentences',scan_sent_title:'Detect Sentences That Are Too Short',scan_sent_desc:'Finds very short sentences that may belong in the word list.',
+scan_sent_group:'Possible words',scan_sent_none:'No overly short sentences found.',scan_sent_convert_confirm:'Turn “{h}” into a word? This sentence will be moved from every folder where it is stored.',scan_sent_converted:'Sentence converted to a word',
 scan_exact:'Exact same Hanzi',scan_similar:'Similar Hanzi',scan_pinyin:'Same pinyin',scan_none:'No matching groups detected.',
 scan_view:'View',scan_delete_all:'Delete this word from every folder?',
 dup_title:'A similar word already exists',dup_exact:'Exact duplicate',dup_same_hanzi:'Same Hanzi, different details',dup_similar:'Similar Hanzi',
 create_anyway:'Create Anyway',dup_cancel:'Cancel',view_word:'Word Details',
+short_sent_title:'This sentence is very short',short_sent_msg:'“{h}” looks more suitable as a word. Save it as a word instead?',
+short_sent_word:'Save as Word',short_sent_keep:'Keep as Sentence',short_sent_saved_word:'Saved as a word',
 m_export_acc:'👤 Export Account',m_export_lib:'📚 Export Library',
 m_backup_desc:'Account data and vocabulary data are separate — back up or move either one without overwriting the other.',
 m_backup_note:'Import auto-detects the file type: library (folders + progress), account, full backup, or a legacy card export.',
@@ -2059,17 +2069,20 @@ function openModal(o){
     if(hasInput){inp.classList.remove('hidden');inp.value=o.input===true?'':String(o.input);setTimeout(()=>inp.focus(),60);}
     else inp.classList.add('hidden');
     $('#mOk').textContent=o.okText||t('ok');
+    if(o.altText){$('#mAlt').textContent=o.altText;$('#mAlt').classList.remove('hidden');}
+    else $('#mAlt').classList.add('hidden');
     if(o.cancelText){$('#mCancel').textContent=o.cancelText;$('#mCancel').classList.remove('hidden');}
     else $('#mCancel').classList.add('hidden');
     $('#modal').classList.remove('hidden');
     if(o.onOpen)o.onOpen();
     initTextClearButtons();
-    const done=v=>{$('#modal').classList.add('hidden');$('#mOk').onclick=$('#mCancel').onclick=$('#mX').onclick=null;inp.onkeydown=null;res(v);};
+    const done=v=>{$('#modal').classList.add('hidden');$('#mOk').onclick=$('#mAlt').onclick=$('#mCancel').onclick=$('#mX').onclick=null;inp.onkeydown=null;res(v);};
     $('#mOk').onclick=()=>{
-      const value=o.collect?o.collect():(hasInput?inp.value:true);
+      const value=o.collect?o.collect():(hasInput?inp.value:(Object.prototype.hasOwnProperty.call(o,'okValue')?o.okValue:true));
       if(o.validate&&!o.validate(value))return;
       done(value);
     };
+    $('#mAlt').onclick=()=>done(Object.prototype.hasOwnProperty.call(o,'altValue')?o.altValue:'alt');
     $('#mCancel').onclick=()=>done(hasInput?null:false);
     $('#mX').onclick=()=>done(hasInput?null:false);
     inp.onkeydown=e=>{if(e.key==='Enter')done(inp.value);};
@@ -2875,7 +2888,7 @@ async function folderSettings(item,kind){
     fallback[prop].push(cloneLibraryItem(item,kind));fallback.updated=Date.now();
   }
   afterFolderChange();notify(t('folder_saved'),'success');
-  if(!$('#mgScanPanel').classList.contains('hidden'))renderScanWords();
+  if(!$('#mgScanPanel').classList.contains('hidden'))renderManageScan();
   return true;
 }
 const normText=x=>String(x||'').trim().toLowerCase().replace(/\s+/g,' ');
@@ -2920,6 +2933,28 @@ async function confirmWordCreate(data){
   if(!d.exact.length&&!d.same.length&&!d.similar.length)return true;
   const html=dupPreview(t('dup_exact'),d.exact,'strong')+dupPreview(t('dup_same_hanzi'),d.same,'normal')+dupPreview(t('dup_similar'),d.similar,'suggestion');
   return !!await openModal({title:t('dup_title'),msg:'',html,cancelText:t('dup_cancel'),okText:t('create_anyway')});
+}
+function isVeryShortSentence(hanzi){
+  const chars=[...normHanzi(hanzi)];
+  return chars.length>0&&chars.length<=4&&chars.every(ch=>/[\u3400-\u9fff\uf900-\ufaff]/.test(ch));
+}
+async function shortSentenceChoice(data){
+  if(!isVeryShortSentence(data.hanzi))return 'sentence';
+  return await openModal({
+    title:t('short_sent_title'),msg:fmt(t('short_sent_msg'),{h:esc(data.hanzi)}),
+    cancelText:t('cancel'),altText:t('short_sent_keep'),altValue:'sentence',
+    okText:t('short_sent_word'),okValue:'word'
+  });
+}
+const wordFromSentence=data=>({
+  hanzi:data.hanzi,trad:data.trad||'',pinyin:data.pinyin,arti:data.arti||'',en:data.en||'',tag:data.tag||'custom'
+});
+async function saveSentenceAsWord(folder,data){
+  const word=wordFromSentence(data);
+  if(!await confirmWordCreate(word))return false;
+  folder.cards.push(Object.assign(normCard(word),{id:uid()}));
+  folder.updated=Date.now();
+  return true;
 }
 async function pickTpl(){
   const html='<div class="mform"><select id="mPickT">'+
@@ -3225,7 +3260,7 @@ $('#ffCancel').onclick=()=>{
   fdDrafts.word=null;
 };
 $('#fsSegAuto').onclick=()=>{$('#fsSeg').value=autoSeg($('#fsHanzi').value.trim());};
-$('#fsSave').onclick=()=>{
+$('#fsSave').onclick=async()=>{
   const f=curFolder();if(!f)return;
   const h=$('#fsHanzi').value.trim(),p=$('#fsPinyin').value.trim(),a=$('#fsArti').value.trim();
   if(!h||!p||!a){notify(settings.lang==='en'?'Sentence, pinyin & meaning are required':'Kalimat, pinyin & arti wajib diisi','error');return;}
@@ -3235,6 +3270,13 @@ $('#fsSave').onclick=()=>{
   if(id){
     const s=f.sents.find(x=>x.id===id);if(s)copiesOf(s).forEach(x=>Object.assign(x,data));
   }else{
+    const choice=await shortSentenceChoice(data);
+    if(!choice)return;
+    if(choice==='word'){
+      if(!await saveSentenceAsWord(f,data))return;
+      fdClearForms();fdDrafts.sent=null;afterFolderChange();notify(t('short_sent_saved_word'),'success');
+      return;
+    }
     if(f.sents.some(x=>skey(x)===skey(data))){notify(t('lib_exists'),'warning');return;}
     f.sents.push(Object.assign(normSent(data),{id:uid()}));
   }
@@ -5575,6 +5617,7 @@ $('#tyDone').onclick=()=>{$('#tyResult').classList.add('hidden');$('#tySetup').c
 // KELOLA (kata + kalimat + backup)
 // =========================================================
 let mgTab='words';
+let mgScanMode='words';
 const mgDrafts={word:null,sent:null};
 const mgFields={
   word:['wfHanzi','wfTrad','wfPinyin','wfArti','wfEn','wfTag','wfFolder'],
@@ -5600,7 +5643,8 @@ $('#mgTabs').addEventListener('click',e=>{
   $('#mgWordTableWrap').classList.toggle('hidden',mgTab!=='words');
   $('#mgSentTableWrap').classList.toggle('hidden',mgTab!=='sents');
   $('#mgScanBtn').classList.toggle('hidden',mgTab!=='words');
-  if(mgTab!=='words')$('#mgScanPanel').classList.add('hidden');
+  $('#mgScanSentBtn').classList.toggle('hidden',mgTab!=='sents');
+  $('#mgScanPanel').classList.add('hidden');
   renderManage();
 });
 $('#mgSearch').oninput=()=>renderManage();
@@ -5625,7 +5669,7 @@ function editWordInManage(c){
   setView('v-manage');mgTab='words';
   $$('#mgTabs [data-mtab]').forEach(x=>x.classList.toggle('active',x.dataset.mtab==='words'));
   $('#mgWords').classList.remove('hidden');$('#mgSents').classList.add('hidden');
-  $('#mgWordTableWrap').classList.remove('hidden');$('#mgSentTableWrap').classList.add('hidden');$('#mgScanBtn').classList.remove('hidden');
+  $('#mgWordTableWrap').classList.remove('hidden');$('#mgSentTableWrap').classList.add('hidden');$('#mgScanBtn').classList.remove('hidden');$('#mgScanSentBtn').classList.add('hidden');
   $('#wfId').value=c.id;$('#wfHanzi').value=c.hanzi;$('#wfTrad').value=c.trad||'';
   $('#wfPinyin').value=c.pinyin;$('#wfArti').value=c.arti||'';$('#wfEn').value=c.en||'';$('#wfTag').value=c.tag||'';
   const own=ownersOf(c)[0];if(own)$('#wfFolder').value=own.id;
@@ -5638,7 +5682,7 @@ function editSentInManage(s){
   setView('v-manage');mgTab='sents';
   $$('#mgTabs [data-mtab]').forEach(x=>x.classList.toggle('active',x.dataset.mtab==='sents'));
   $('#mgWords').classList.add('hidden');$('#mgSents').classList.remove('hidden');
-  $('#mgWordTableWrap').classList.add('hidden');$('#mgSentTableWrap').classList.remove('hidden');$('#mgScanBtn').classList.add('hidden');
+  $('#mgWordTableWrap').classList.add('hidden');$('#mgSentTableWrap').classList.remove('hidden');$('#mgScanBtn').classList.add('hidden');$('#mgScanSentBtn').classList.remove('hidden');
   $('#sfId').value=s.id;$('#sfHanzi').value=s.hanzi;$('#sfTrad').value=s.trad||'';
   $('#sfPinyin').value=s.pinyin;$('#sfSeg').value=s.seg||'';$('#sfArti').value=s.arti||'';$('#sfEn').value=s.en||'';$('#sfTag').value=s.tag||'';
   const own=ownersOf(s)[0];if(own)$('#sfFolder').value=own.id;
@@ -5651,7 +5695,7 @@ async function deleteEveryCopy(item){
   const prop=itemKind(item)==='sent'?'sents':'cards';
   folders.forEach(f=>{const n=f[prop].length;f[prop]=f[prop].filter(x=>x.id!==item.id);if(f[prop].length!==n)f.updated=Date.now();});
   afterFolderChange();notify(t('msg_deleted'),'info');
-  if(!$('#mgScanPanel').classList.contains('hidden'))renderScanWords();
+  if(!$('#mgScanPanel').classList.contains('hidden'))renderManageScan();
 }
 function viewWord(c){
   const html='<div class="dup-warning"><div class="hz" style="font-size:2rem">'+esc(disp(c))+'</div>'+
@@ -5706,6 +5750,7 @@ function renderManage(){
       td.appendChild(act);tr.appendChild(td);tb.appendChild(tr);
     });
   }
+  if(!$('#mgScanPanel').classList.contains('hidden'))renderManageScan();
 }
 function groupedBy(items,keyFn){
   const map=new Map();items.forEach(x=>{const k=keyFn(x);if(!k)return;if(!map.has(k))map.set(k,[]);map.get(k).push(x);});
@@ -5752,7 +5797,60 @@ function renderScanWords(){
   box.innerHTML='';
   box.append(scanSection(t('scan_exact'),exact),scanSection(t('scan_similar'),similar),scanSection(t('scan_pinyin'),pinyin));
 }
-$('#mgScanBtn').onclick=()=>{$('#mgScanPanel').classList.remove('hidden');renderScanWords();};
+async function convertSentenceToWord(s){
+  if(!await mConfirm(fmt(t('scan_sent_convert_confirm'),{h:esc(s.hanzi)})))return;
+  const word=wordFromSentence(s);
+  if(!await confirmWordCreate(word))return;
+  const ownerFolders=ownersOf(s);
+  if(!ownerFolders.length)return;
+  const wordId=uid();
+  ownerFolders.forEach(f=>{
+    f.sents=f.sents.filter(x=>x.id!==s.id);
+    f.cards.push(Object.assign(normCard(word),{id:wordId}));
+    f.updated=Date.now();
+  });
+  afterFolderChange();
+  notify(t('scan_sent_converted'),'success');
+  if(!$('#mgScanPanel').classList.contains('hidden'))renderManageScan();
+}
+function renderScanSentences(){
+  const box=$('#mgScanResults');if(!box)return;
+  const items=uniqueItems('sent').filter(s=>isVeryShortSentence(s.hanzi));
+  const section=document.createElement('section');section.className='scan-group';
+  section.innerHTML='<h3>'+esc(t('scan_sent_group'))+' ('+items.length+')</h3>';
+  if(!items.length){
+    const p=document.createElement('p');p.className='scan-empty';p.textContent=t('scan_sent_none');section.appendChild(p);
+  }else items.forEach(s=>{
+    const row=document.createElement('div');row.className='scan-cluster scan-word';
+    const main=document.createElement('div');main.className='scan-word-main';
+    main.innerHTML='<span class="hz" style="font-size:1.35rem">'+esc(disp(s))+'</span> <span class="mut">'+esc(s.pinyin)+'</span><div>'+esc(mean(s))+'</div><div style="margin-top:4px">'+folderBadges(s)+'</div>';
+    const actions=document.createElement('div');actions.className='actions';
+    const mk=(label,fn,cls,title)=>{const b=document.createElement('button');b.className='btn sm '+(cls||'');b.textContent=label;b.onclick=fn;if(title)b.title=title;return b;};
+    actions.append(
+      mk('🔊',()=>speak(disp(s)),'',t('l_play_short')),
+      mk(t('m_edit'),()=>editSentInManage(s)),
+      mk(t('folder_settings'),()=>folderSettings(s,'sent')),
+      mk(t('short_sent_word'),()=>convertSentenceToWord(s),'warn'),
+      mk(t('m_del'),()=>deleteEveryCopy(s),'bad')
+    );
+    row.append(main,actions);section.appendChild(row);
+  });
+  box.innerHTML='';box.appendChild(section);
+}
+function renderManageScan(){
+  const sentences=mgScanMode==='sents';
+  $('#mgScanTitle').textContent=t(sentences?'scan_sent_title':'scan_title');
+  $('#mgScanDesc').textContent=t(sentences?'scan_sent_desc':'scan_desc');
+  if(sentences)renderScanSentences();else renderScanWords();
+}
+function openManageScan(mode){
+  mgScanMode=mode;
+  $('#mgScanPanel').classList.remove('hidden');
+  renderManageScan();
+  $('#mgScanResults').scrollTop=0;
+}
+$('#mgScanBtn').onclick=()=>openManageScan('words');
+$('#mgScanSentBtn').onclick=()=>openManageScan('sents');
 $('#mgScanClose').onclick=()=>$('#mgScanPanel').classList.add('hidden');
 
 $('#wfSave').onclick=async()=>{
@@ -5780,7 +5878,7 @@ $('#wfCancel').onclick=()=>{
   mgDrafts.word=null;
 };
 $('#sfSegAuto').onclick=()=>{$('#sfSeg').value=autoSeg($('#sfHanzi').value.trim());};
-$('#sfSave').onclick=()=>{
+$('#sfSave').onclick=async()=>{
   const h=$('#sfHanzi').value.trim(),p=$('#sfPinyin').value.trim(),a=$('#sfArti').value.trim();
   if(!h||!p||!a){notify(settings.lang==='en'?'Sentence, pinyin & meaning are required':'Kalimat, pinyin & arti wajib diisi','error');return;}
   const id=$('#sfId').value;
@@ -5791,6 +5889,13 @@ $('#sfSave').onclick=()=>{
     if(s)copiesOf(s).forEach(x=>Object.assign(x,data));
   }else{
     const target=folderById($('#sfFolder').value)||ensureUncategorized();
+    const choice=await shortSentenceChoice(data);
+    if(!choice)return;
+    if(choice==='word'){
+      if(!await saveSentenceAsWord(target,data))return;
+      clearManageSentForm();mgDrafts.sent=null;afterFolderChange();notify(t('short_sent_saved_word'),'success');
+      return;
+    }
     if(target.sents.some(x=>skey(x)===skey(data))){notify(t('lib_exists'),'warning');return;}
     target.sents.push(Object.assign(normSent(data),{id:uid()}));
     target.updated=Date.now();
